@@ -1,7 +1,7 @@
 {
   "name": "overstack-budget-statusline",
   "displayName": "Overstack Budget Statusline",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Status bar hiển thị % trần token/$/model-call/tool-call của overstack cộng cửa sổ ngữ cảnh sống, kèm mốc báo trần (chỉ báo, không chặn).",
   "author": { "name": "dragonwar000" },
   "homepage": "https://github.com/dragonwar000/stackoverflow",
