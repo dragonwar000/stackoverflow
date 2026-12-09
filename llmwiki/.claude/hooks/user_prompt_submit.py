@@ -11,6 +11,7 @@ trụ đó cho N prompt vừa rồi không (docs → skill `docs-site-macos`; ev
 Fail-open tuyệt đối: lỗi gì cũng exit 0, không bao giờ chặn prompt của user.
 Đếm bằng state file (.claude/audit/.docs-gate.json) — bằng máy, không nhờ model nhớ.
 """
+import atexit
 import json
 import os
 import re
@@ -66,11 +67,36 @@ def last_user_texts(transcript_path: str, k: int):
     return texts[-k:]
 
 
+# Mọi thông điệp của lượt này gom lại và in MỘT object JSON lúc thoát. Claude Code chỉ coi stdout là
+# JSON khi nó là ĐÚNG một object; hai dòng JSON cùng đặt field là parse failure và bị bỏ cả hai
+# (docs hooks, "JSON output"). systemMessage = user THẤY; additionalContext = chỉ model đọc.
+_CTX: list = []
+_SYS: list = []
+
+
 def emit(msg: str) -> None:
-    print(json.dumps({"hookSpecificOutput": {
-        "hookEventName": "UserPromptSubmit",
-        "additionalContext": msg,
-    }}, ensure_ascii=False))
+    """Thêm một đoạn vào additionalContext (model đọc, user không thấy)."""
+    _CTX.append(msg)
+
+
+def tell_user(msg: str) -> None:
+    """Thêm một đoạn vào systemMessage (hiện cho user ở Claude Code và OpenClaude)."""
+    _SYS.append(msg)
+
+
+def flush() -> None:
+    if not (_CTX or _SYS):
+        return
+    out = {}
+    if _SYS:
+        out["systemMessage"] = "\n\n".join(_SYS)
+    if _CTX:
+        out["hookSpecificOutput"] = {"hookEventName": "UserPromptSubmit", "additionalContext": "\n\n".join(_CTX)}
+    try:
+        print(json.dumps(out, ensure_ascii=False))
+    except Exception:
+        pass
+    _CTX.clear(); _SYS.clear()
 
 
 GOAL_RE = re.compile(r"(?<![\w-])goal(?![\w-])", re.I)
@@ -116,6 +142,7 @@ def build_gate(n: int, every: int, need_docs: bool, need_eval: bool) -> str:
 
 
 def main() -> None:
+    atexit.register(flush)          # mọi nhánh sys.exit(0) đều in đúng một object JSON
     payload = read_payload()
     audit(payload, "UserPromptSubmit")
 
@@ -145,24 +172,25 @@ def main() -> None:
     except Exception:
         pass
 
-    # Trần token-budget → "continue in new session" TỰ ĐỘNG (session-continue.py). Chạy TRƯỚC docs-gate:
-    # vượt/sắp vượt trần thì prompt này bị chặn, bàn giao đã ghi + phiên mới đã mở — tiếp ở đó.
-    # Trước đây `check` của token-budget không hook nào gọi → mode:block là một chữ trong file.
+    # Trần token-budget → CHỈ BÁO (session-continue.py notify). Không bao giờ chặn prompt, không mở
+    # phiên, không đóng terminal: user thấy trần nào vượt/sắp vượt + lệnh `continue` để tự sang phiên
+    # mới nếu muốn. Mỗi trần báo một lần khi lên near và một lần khi lên over (marker theo phiên).
     sc = resolve_tool(str(root), "harness/scripts/session-continue.py")
     if sc:
         try:
-            p = subprocess.run([sys.executable, sc, "run", sid, "--root", str(root),
-                                "--transcript", payload.get("transcript_path", "") or "",
-                                "--prompt", payload.get("prompt", "") or ""],
-                               cwd=str(root), capture_output=True, text=True, timeout=150)
-            if p.returncode == 2:
-                sys.stdout.write(p.stdout)      # OpenClaude: {"decision":"block"} · Claude Code: exit 2 + stderr
-                sys.stderr.write(p.stderr)
-                sys.exit(2)
-        except SystemExit:
-            raise
+            p = subprocess.run([sys.executable, sc, "notify", sid, "--root", str(root),
+                                "--transcript", payload.get("transcript_path", "") or ""],
+                               cwd=str(root), capture_output=True, text=True, timeout=20)
+            raw = (p.stdout or "").strip()
+            note = json.loads(raw) if raw.startswith("{") else {}
+            if isinstance(note, dict):
+                if note.get("systemMessage"):
+                    tell_user(str(note["systemMessage"]))
+                ctx = (note.get("hookSpecificOutput") or {}).get("additionalContext")
+                if ctx:
+                    emit(str(ctx))
         except Exception:
-            pass                                # fail-open: cơ chế bảo vệ phiên không được phá phiên
+            pass                                # fail-open: thông báo trần không được phá prompt
 
     # ── Tự chấm hệ mỗi N lượt (mặc định 50) — self-report đọc CÁC SỔ ĐÃ CÓ, 0 token.
     # Phần CHẤM chạy đồng bộ (local, nhanh); phần RAISE ISSUE về repo mẹ chạy NỀN (Popen tách
