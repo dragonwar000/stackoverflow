@@ -11,8 +11,8 @@ timestamp: 2026-09-08
 ## What
 
 Plugin `overstack-budget-statusline`: thanh trạng thái hiển thị % bốn trần chi tiêu overstack
-(token · $ · model-call · tool-call) cộng cửa sổ ngữ cảnh sống, kèm dấu cho trần **thực sự
-chặn được phiên**.
+(token · $ · model-call · tool-call) cộng cửa sổ ngữ cảnh sống, kèm dấu cho trần **mà hook báo
+cho user khi chạm ngưỡng** (từ 12/2026 chỉ báo, không chặn, không tự mở phiên).
 
 ## Hai giới hạn đo được TRƯỚC khi viết
 
@@ -36,7 +36,7 @@ thứ tư trong `.claude-plugin/marketplace.json`.
 
 ```
 [CAVEMAN] Opus ctx ▓░░░░░░░░░ 14%/1M
-budget tok 7%▲(139.8k) · $ 42%($2.09) · calls 33%▲(163) · tools 8%(159)  ▲=chặn@85% mode:warn
+budget tok 7%▲(139.8k) · $ 42%($2.09) · calls 33%▲(163) · tools 8%(159)  ▲=báo@85% mode:warn
 ```
 
 Ba quyết định đáng ghi:
@@ -44,9 +44,11 @@ Ba quyết định đáng ghi:
 - **Không nuốt statusLine đang có.** Bản cũ cất ở `_overstackBudgetStatuslinePrev`, badge của nó
   vẫn được gọi rồi ghép vào đầu dòng 1 (đo thật: `[CAVEMAN]` còn nguyên). `--uninstall` trả lại
   đúng nguyên trạng.
-- **`▲` chỉ đánh cho trần nằm trong `auto_handover.triggers`.** Đây là trần DUY NHẤT thi hành
-  thật; `mode: warn` khiến `check` chỉ cảnh báo. Vẽ cả bốn trần như nhau là nói dối về mức độ
-  ràng buộc.
+- **`▲` chỉ đánh cho trần nằm trong `ceiling_notice.triggers`** (dự án cũ: `auto_handover.triggers`).
+  Đây là trần duy nhất hook UserPromptSubmit BÁO cho user (một lần khi sắp chạm, một lần khi vượt,
+  kèm lệnh `session-continue.py continue` để user tự sang phiên mới); `mode` chỉ đổi exit code của
+  `check` gõ tay. Vẽ cả bốn trần như nhau là nói sai về trần nào được theo dõi. (Bản 09/2026 từng
+  chặn prompt + tự mở phiên + đóng tab cũ; đã bỏ 12/2026 — user quyết.)
 - **Phiên chưa có row trong ledger → nói thẳng "chưa có số", không vẽ `0%`.** Một số 0 bịa ra
   còn tệ hơn một ô trống.
 

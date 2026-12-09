@@ -36,7 +36,7 @@ from pathlib import Path
 BAR_CELLS = 10
 FILL, EMPTY = "▓", "░"
 G, Y, R, DIM, RESET = "\033[32m", "\033[33m", "\033[31m", "\033[2m", "\033[0m"
-WARN_AT, CRIT_AT = 0.60, 0.85          # CRIT trùng auto_handover.threshold mặc định
+WARN_AT, CRIT_AT = 0.60, 0.85          # CRIT trùng ceiling_notice.threshold mặc định
 
 # Bốn trần muốn thấy trên thanh: (nhãn, khoá cộng dồn trong ledger, khoá trần trong config)
 CAPS = [
@@ -57,8 +57,8 @@ def _strip_comment(v: str) -> str:
 
 
 def parse_config(text: str) -> dict:
-    """Đọc budgets / auto_handover / rates / mode từ token-budget.config.yaml."""
-    cfg = {"budgets": {}, "auto_handover": {}, "rates": {}, "mode": None, "verified": None}
+    """Đọc budgets / ceiling_notice (hoặc khối cũ auto_handover) / rates / mode từ token-budget.config.yaml."""
+    cfg = {"budgets": {}, "ceiling_notice": {}, "auto_handover": {}, "rates": {}, "mode": None, "verified": None}
     section = None
     for raw in text.splitlines():
         if not raw.strip() or raw.lstrip().startswith("#"):
@@ -67,7 +67,7 @@ def parse_config(text: str) -> dict:
         line = raw.strip()
         if indent == 0:
             key = line.split(":", 1)[0].strip()
-            if key in ("budgets", "auto_handover", "rates"):
+            if key in ("budgets", "ceiling_notice", "auto_handover", "rates"):
                 section = key
                 continue
             section = None
@@ -168,7 +168,7 @@ def human(n: float) -> str:
 
 
 def pct_cell(label: str, used, cap, trigger: bool, money: bool = False) -> str:
-    """Một ô '<nhãn> <số>%' — kèm ▲ nếu trần này thực sự chặn được phiên."""
+    """Một ô '<nhãn> <số>%' — kèm ▲ nếu trần này nằm trong ceiling_notice.triggers (chạm ngưỡng thì hook BÁO user)."""
     if not cap:
         return f"{DIM}{label} —{RESET}"
     frac = used / float(cap)
@@ -216,8 +216,9 @@ def render(payload: dict, chain: str = "") -> str:
         # như thể đã đo và thấy bằng không.
         return " ".join(line1) + f"\n{DIM}budget · chưa có số cho phiên này (ledger ghi ở hook Stop){RESET}"
 
-    ah = cfg.get("auto_handover", {})
-    triggers = set(ah.get("triggers") or []) if ah.get("enabled") else set()
+    # ceiling_notice thắng; dự án cài trước còn khối cũ auto_handover thì đọc nó (cùng nghĩa: BÁO, không chặn)
+    ah = {**cfg.get("auto_handover", {}), **cfg.get("ceiling_notice", {})}
+    triggers = set(ah.get("triggers") or []) if ah.get("enabled", True) else set()
     budgets = cfg.get("budgets", {})
     cells = [pct_cell(lbl, tot[key], budgets.get(cap_key), cap_key in triggers, money=(key == "usd"))
              for lbl, key, cap_key in CAPS]
@@ -225,7 +226,7 @@ def render(payload: dict, chain: str = "") -> str:
     thr = ah.get("threshold")
     tail = []
     if triggers and thr:
-        tail.append(f"{DIM}▲=chặn@{float(thr) * 100:.0f}%{RESET}")
+        tail.append(f"{DIM}▲=báo@{float(thr) * 100:.0f}%{RESET}")
     if cfg.get("mode") == "warn":
         tail.append(f"{DIM}mode:warn{RESET}")
     line2 = f"{DIM}budget{RESET} " + f" {DIM}·{RESET} ".join(cells)
@@ -391,6 +392,9 @@ def self_test() -> int:
     ok.append(("config: triggers là list, threshold là số",
                cfg["auto_handover"]["triggers"] == ["per_session_tokens", "per_session_model_calls"]
                and cfg["auto_handover"]["threshold"] == 0.85))
+    cfg_n = parse_config("ceiling_notice:\n  enabled: true\n  threshold: 0.9\n  triggers: [per_session_tokens]\n")
+    ok.append(("config: khối mới ceiling_notice đọc được",
+               cfg_n["ceiling_notice"]["triggers"] == ["per_session_tokens"] and cfg_n["ceiling_notice"]["threshold"] == 0.9))
     ok.append(("config: rates lồng dạng flow đọc được",
                cfg["rates"]["opus"] == {"input": 0.015, "output": 0.075}))
 
@@ -437,6 +441,10 @@ def self_test() -> int:
                    out.count("\n") == 1 and "ctx" in out and "budget" in out))
         ok.append(("render: trần trigger được đánh dấu ▲", "▲" in out))
         ok.append(("render: tok 30% (300/1000)", "tok 30%" in out))
+        ok.append(("render: nhãn ▲ là BÁO, không phải chặn", "▲=báo@85%" in out and "chặn" not in out))
+        cf = root / "harness" / "token-budget.config.yaml"
+        cf.write_text(cf.read_text(encoding="utf-8").replace("auto_handover:", "ceiling_notice:"), encoding="utf-8")
+        ok.append(("render: config mới ceiling_notice vẫn đánh ▲", "▲" in render(payload)))
 
         # Phiên chưa có row → phải nói CHƯA CÓ SỐ, không vẽ 0%.
         empty = render({**payload, "session_id": "nobody"})

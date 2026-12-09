@@ -112,7 +112,7 @@ Installer chạy `token-budget.py configure --if-tty`. Không có terminal (curl
 [token-budget] không có terminal — giữ trần mặc định (mode: warn).
 ```
 
-Mọi trần trong `token-budget.config.yaml` đều gắn `# ASSUMPTION (not verified)`. Muốn nó thật sự chặn thì phải tự chọn:
+Mọi trần trong `token-budget.config.yaml` đều gắn `# ASSUMPTION (not verified)`. Chạm trần thì hook UserPromptSubmit chỉ BÁO (một lần khi sắp chạm, một lần khi vượt, kèm lệnh `session-continue.py continue` để tự sang phiên mới) — không mode nào chặn prompt. Muốn `token-budget.py check` exit 2 khi vượt (tín hiệu cho script/CI) thì phải tự chọn `mode: block`:
 
 ```bash
 python3 ~/.claude/harness/harness/scripts/token-budget.py configure --root .

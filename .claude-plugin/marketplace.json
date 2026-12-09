@@ -142,7 +142,7 @@
     {
       "name": "overstack-budget-statusline",
       "displayName": "Overstack Budget Statusline",
-      "description": "Status bar % trần token/$/model-call/tool-call của overstack + cửa sổ ngữ cảnh sống + mốc auto-handover",
+      "description": "Status bar % trần token/$/model-call/tool-call của overstack + cửa sổ ngữ cảnh sống + mốc báo trần (chỉ báo, không chặn)",
       "source": "./plugins/overstack-budget-statusline",
       "license": "MIT"
     }

@@ -210,7 +210,7 @@ def findings(m: dict, cfg: dict) -> list:
         add("handover-churn", "medium", "Bàn giao quá dày — trần có thể đặt quá thấp",
             f"{m['handovers']} lần bàn giao / {m['sessions']} phiên (trung bình {m['turns_avg']} lượt/phiên)",
             "Nâng trần trong token-budget.config.yaml (`token-budget.py configure`) hoặc bỏ bớt "
-            "mục khỏi `auto_handover.triggers`.")
+            "mục khỏi `ceiling_notice.triggers`.")
     return f
 
 
@@ -299,7 +299,7 @@ def render(m: dict, fs: list) -> str:
          f"  episode / chuỗi dài nhất {m['episodes']} / {m['chain_max']}  · mồ côi {m['episodes_orphan']}",
          f"  wiki                    drift={'CÓ' if m['wiki_drift'] else 'không'}"
          + (f" · wikilink gãy {m['broken_links']}" if m["broken_links"] is not None else ""),
-         f"  bàn giao tự động        {m['handovers']}", ""]
+         f"  bàn giao (continue)     {m['handovers']}", ""]
     if not fs:
         L.append("  ✓ không phát hiện vấn đề nào vượt ngưỡng")
     else:

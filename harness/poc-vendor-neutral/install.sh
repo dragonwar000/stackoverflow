@@ -517,7 +517,8 @@ echo ""
 # Mọi trần trong token-budget.config.yaml đều gắn `# ASSUMPTION (not verified)`. Bật chặn
 # trên số đoán thì hoặc chặn nhầm việc thật, hoặc treo quá cao nên không bao giờ cắn — cả
 # hai đều tệ hơn không có trần vì tạo cảm giác an toàn giả. Bước này gợi ý theo workload
-# THẬT đo được trên máy, và chỉ bật `mode: block` khi người dùng tự chọn.
+# THẬT đo được trên máy, và chỉ bật `mode: block` khi người dùng tự chọn. `block` chỉ đổi exit code
+# của `token-budget.py check`; hook không bao giờ chặn prompt — chạm trần thì chỉ BÁO (session-continue).
 # `--if-tty`: không có terminal (CI, curl|bash trong script) thì im lặng giữ mặc định,
 # TUYỆT ĐỐI không treo chờ nhập.
 TB="$ROOT/$HARNESS_DIR/scripts/token-budget.py"

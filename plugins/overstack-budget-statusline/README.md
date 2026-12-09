@@ -52,10 +52,12 @@ cộng thì thanh nói một đằng, `token-budget.py --report` nói một nẻ
 ## Đọc thanh thế nào
 
 - Màu: xanh <60% · vàng 60–85% · đỏ ≥85%.
-- `▲` = trần này nằm trong `auto_handover.triggers`, tức **chạm ngưỡng là bàn giao + mở phiên
-  mới thật**. Trần không có `▲` chỉ là con số để nhìn.
-- `mode:warn` = `token-budget.py check` chỉ cảnh báo, không chặn. Cổng duy nhất còn cắn là
-  auto-handover.
+- `▲` = trần này nằm trong `ceiling_notice.triggers` (dự án cũ: `auto_handover.triggers`), tức
+  **chạm ngưỡng thì hook báo cho bạn** trần nào, số/cap, kèm lệnh `session-continue.py continue …`
+  để tự sang phiên mới nếu muốn. Không có gì bị chặn, không phiên nào tự mở. Trần không có `▲`
+  chỉ là con số để nhìn.
+- `mode:warn` = `token-budget.py check` chỉ cảnh báo. Dù `mode: block`, không gì chặn prompt
+  của bạn — `block` chỉ đổi exit code của lệnh `check` gõ tay.
 - Phiên chưa có row nào trong ledger → thanh nói thẳng *"chưa có số cho phiên này"* thay vì vẽ
   `0%`. Một số 0 bịa ra còn tệ hơn một ô trống.
 

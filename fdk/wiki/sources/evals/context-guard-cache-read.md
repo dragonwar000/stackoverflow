@@ -19,3 +19,4 @@ Hỏi lại đúng câu user báo 10/09/2026 ("sáng giờ chưa gặp lúc nào
 ## Origin
 - Hiệu chỉnh 10/09/2026 sau lần chạy độc lập: câu trả lời đúng bản chất (nêu `_context_now`, cộng input + cache_read + cache_creation từ transcript) nhưng không dùng cụm "lượt cuối". Điểm phân biệt thật là CỘNG ĐỦ ba trường chứ không phải cách diễn đạt, nên thay assert cụm từ bằng `icontains:cache_creation`. Câu trả lời sai ("tăng ngưỡng", "hạ trần") vẫn trượt.
 - Phiên 95e2c1ee, 10/09/2026: đo transcript (usage lượt cuối) so với `session-continue.py near`; sửa ở commit `7803210` (phiên song song setup-e7).
+- 12/2026: cơ chế không còn tự đóng phiên cũ / mở phiên mới — chạm trần thì hook chỉ BÁO user kèm lệnh `session-continue.py continue`. Cách đo độ đầy context (golden này) giữ nguyên.

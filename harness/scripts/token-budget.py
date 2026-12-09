@@ -363,7 +363,7 @@ def configure_with(root: Path, tty) -> int:
         _note(tty, "Gợi ý bên dưới = ~2× phiên nặng nhất (đủ chỗ thở, vẫn bắt được ca bất thường).")
     else:
         _note(tty, "Chưa có dữ liệu đo — mặc định là số ĐOÁN, chỉnh lại sau khi chạy vài phiên.")
-    _note(tty, "Vượt trần → tự bàn giao sang phiên mới (session-continue), không mất việc.")
+    _note(tty, "Vượt/sắp vượt trần → báo cho bạn kèm lệnh sang phiên mới; bạn quyết, không gì bị chặn.")
 
     if not _ask_yes("Tự đặt trần bây giờ?", tty,
                     "Enter = dùng mặc định, xong luôn · y = đặt 8 thông số"):
@@ -392,7 +392,7 @@ def configure_with(root: Path, tty) -> int:
         # SÀN dưới, không phải trần trên: 0 = tắt. Ép cổng chốt phải có N bằng chứng.
         b["min_evidence"] = int(_ask("tối thiểu bao nhiêu bằng chứng để CHỐT", b.get("min_evidence", 0), tty, "0 = tắt"))
         mode = str(_ask("vượt trần thì CHẶN hay chỉ cảnh báo?", cfg.get("mode", "warn"), tty,
-                        "block | warn — chỉ đổi hành vi lệnh `check` gõ tay; bàn giao tự động chạy độc lập")
+                        "block | warn — chỉ đổi exit code lệnh `check` gõ tay; không bao giờ chặn prompt")
                    ).strip().lower()
         mode = mode if mode in ("block", "warn") else "warn"
     except (KeyboardInterrupt, EOFError, ValueError):
@@ -403,7 +403,7 @@ def configure_with(root: Path, tty) -> int:
     # những con số này", không phải một cờ tự bật.
     write_config(root, b, mode, verified=(mode == "block"))
     _close(tty, f"{_G}✓{_R} ghi harness/token-budget.config.yaml  "
-                f"{_D}(mode: {mode}{', ĐANG CHẶN thật' if mode == 'block' else ', chỉ cảnh báo'}"
+                f"{_D}(mode: {mode}{', check exit 2 khi vượt' if mode == 'block' else ', chỉ cảnh báo'}"
                 f" · đổi sau: token-budget.py configure){_R}")
     if tty is not None and hasattr(tty, "close"):
         tty.close()
@@ -429,7 +429,7 @@ def write_config(root: Path, budgets: dict, mode: str, verified: bool) -> None:
         f"# {stamp}",
         "#",
         f"verified: {'true' if verified else 'false'}",
-        f"mode: {mode}                     # block = vượt trần thì exit 2 · warn = chỉ cảnh báo",
+        f"mode: {mode}                     # chỉ cho lệnh `check`: block = vượt trần thì exit 2 · warn = chỉ cảnh báo. Không chặn prompt",
         "",
         "budgets:",
     ]

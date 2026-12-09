@@ -229,7 +229,7 @@ jobs:
         run: bash harness/tests/self-report-test.sh .
       - name: session-chain — episodic có CHUỖI (parent) + quay lại prompt ở SessionStart + xuất OKF
         run: bash harness/tests/session-chain-test.sh .
-      - name: session-continue — trần token-budget → bàn giao + phiên mới tự động (hook UserPromptSubmit)
+      - name: session-continue — trần token-budget CHỈ BÁO (không chặn prompt, không tự mở phiên); lệnh tay continue vẫn bàn giao
         run: bash harness/tests/session-continue-test.sh .
       - name: scope-config — .overstack.yaml (wiki_dir + code_root) một nguồn cho mọi hook, GH#49
         run: bash harness/tests/scope-config-test.sh .
